@@ -4,6 +4,7 @@ import "./globals.css";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { LocaleProvider } from "@/components/locale-provider";
 import { PwaInstaller } from "@/components/pwa-installer";
+import { INSTALL_CAPTURE_SCRIPT } from "@/components/pwa-install-capture";
 import { RouteTheme } from "@/components/route-theme";
 import { ToastProvider } from "@/components/toast-provider";
 import { getCurrentLocale } from "@/lib/i18n";
@@ -78,6 +79,10 @@ export default async function RootLayout({
           "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
       }}
     >
+      <head>
+        {/* Catches the browser's install offer before React hydrates; see pwa-install-capture.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <LocaleProvider locale={locale}>
           <ToastProvider>

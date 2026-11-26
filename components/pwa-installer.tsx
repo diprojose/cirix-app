@@ -3,70 +3,67 @@
 import { CloseIcon } from "@/components/store/icons";
 import { useLocale } from "@/components/locale-provider";
 import { pick } from "@/lib/locale";
+import {
+  INSTALL_READY_EVENT,
+  installHintFor,
+  isDismissalActive,
+  type BeforeInstallPromptEvent,
+  type InstallWindow,
+} from "@/components/pwa-install-capture";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 
-/**
- * Minimal `beforeinstallprompt` event typing (not yet in the DOM lib).
- */
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
-// LocalStorage flag remembering the user dismissed the install prompt.
+// LocalStorage key holding when the person last closed the install offer.
 const DISMISS_KEY = "pwa-install-dismissed";
 
 /** The customer's own area, which is what the installed app opens. */
 const CUSTOMER_AREA = /^\/(?:es\/|en\/)?me(?:\/|$)/;
 
+/** How long Android waits for the browser's own install offer before explaining the menu route. */
+const ANDROID_HINT_DELAY_MS = 4000;
+
 const subscribeToNothing = () => () => undefined;
+
+function readDismissed(): boolean {
+  try {
+    return isDismissalActive(localStorage.getItem(DISMISS_KEY), Date.now());
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Client component that powers the PWA install experience.
  *
  * Responsibilities:
  *  - Registers the service worker (`/sw.js`) once the page has loaded.
- *  - On Android/Chromium, captures `beforeinstallprompt` and exposes a custom
- *    install button.
- *  - On iOS Safari (which has no install prompt), shows a short instruction to
- *    add the app to the home screen.
+ *  - On Android/Chromium, shows a custom install button. The browser's
+ *    `beforeinstallprompt` event usually fires before React hydrates, so an
+ *    inline script in the root layout captures it early (see
+ *    `pwa-install-capture.ts`) and this component picks it up.
+ *  - When the browser cannot install directly (iOS Safari, Android without the
+ *    event, in-app browsers), shows a short instruction instead.
  *
- * The offer only shows in the customer's area, once they have joined a program.
+ * The offer only shows in the customer's area. Closing it hides it for a few days.
  * Renders nothing when the app is already running as an installed PWA.
  */
 export function PwaInstaller() {
-  const initialDismissed =
-    typeof window !== "undefined" &&
-    (() => {
-      try {
-        return localStorage.getItem(DISMISS_KEY) === "1";
-      } catch {
-        return false;
-      }
-    })();
-  const initialIsIOS =
-    typeof navigator !== "undefined" && /ipad|iphone|ipod/i.test(navigator.userAgent);
-  const initialIsStandalone =
-    typeof window !== "undefined" &&
-    (window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as unknown as { standalone?: boolean }).standalone === true);
-
   const locale = useLocale();
-  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isIOS] = useState(initialIsIOS);
-  const [isStandalone] = useState(initialIsStandalone);
-  const [dismissed, setDismissed] = useState(initialDismissed);
   const pathname = usePathname();
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(() =>
+    typeof window === "undefined" ? null : ((window as InstallWindow).__cirixInstallPrompt ?? null),
+  );
+  const [dismissed, setDismissed] = useState(() => typeof window !== "undefined" && readDismissed());
+  const [installed, setInstalled] = useState(false);
+  const [waitedForAndroid, setWaitedForAndroid] = useState(false);
   // The server cannot know the device, so the first render on the client must match it.
   const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
 
-  // Once dismissed, keep the prompt hidden across visits.
   const dismiss = () => {
     setDismissed(true);
     try {
-      localStorage.setItem(DISMISS_KEY, "1");
+      localStorage.setItem(DISMISS_KEY, String(Date.now()));
     } catch {
       // Storage unavailable (private mode) — dismissal lasts this session only.
     }
@@ -82,15 +79,27 @@ export function PwaInstaller() {
       else window.addEventListener("load", register, { once: true });
     }
 
-    const onBeforeInstall = (event: Event) => {
-      event.preventDefault();
-      setInstallEvent(event as BeforeInstallPromptEvent);
+    const win = window as InstallWindow;
+    const pickUp = () => setInstallEvent(win.__cirixInstallPrompt ?? null);
+    // Late events (after hydration) still reach the early listener, which re-announces them.
+    window.addEventListener(INSTALL_READY_EVENT, pickUp);
+    const onInstalled = () => {
+      win.__cirixInstallPrompt = undefined;
+      setInstallEvent(null);
+      setInstalled(true);
     };
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
-    return () => window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    pickUp();
+
+    const timer = window.setTimeout(() => setWaitedForAndroid(true), ANDROID_HINT_DELAY_MS);
+    return () => {
+      window.removeEventListener(INSTALL_READY_EVENT, pickUp);
+      window.removeEventListener("appinstalled", onInstalled);
+      window.clearTimeout(timer);
+    };
   }, []);
 
-  if (!hydrated || isStandalone || dismissed || !CUSTOMER_AREA.test(pathname ?? "")) return null;
+  if (!hydrated || installed || dismissed || !CUSTOMER_AREA.test(pathname ?? "")) return null;
 
   const closeLabel = pick(locale, { es: "Cerrar", en: "Close" });
 
@@ -101,8 +110,11 @@ export function PwaInstaller() {
           type="button"
           onClick={async () => {
             await installEvent.prompt();
-            await installEvent.userChoice;
+            const { outcome } = await installEvent.userChoice;
+            // A prompt event can be used only once.
+            (window as InstallWindow).__cirixInstallPrompt = undefined;
             setInstallEvent(null);
+            if (outcome === "accepted") setInstalled(true);
           }}
           className="inline-flex min-h-11 items-center whitespace-nowrap rounded-pill bg-accent-fill px-5 text-label font-semibold text-on-accent shadow-accent transition-colors hover:bg-accent-fill-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-fill focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
         >
@@ -113,21 +125,35 @@ export function PwaInstaller() {
     );
   }
 
-  if (isIOS) {
-    return (
-      <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex w-[min(92vw,24rem)] -translate-x-1/2 items-center gap-2 print:hidden">
-        <p className="flex-1 rounded-lg bg-accent-fill px-4 py-2.5 text-center text-caption text-on-accent shadow-float">
-          {pick(locale, {
-            es: "Para instalar: toca Compartir y luego «Agregar a la pantalla de inicio».",
-            en: "To install: tap Share, then “Add to Home Screen”.",
-          })}
-        </p>
-        <DismissButton label={closeLabel} onClick={dismiss} />
-      </div>
-    );
-  }
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true;
+  const hint = installHintFor(navigator.userAgent, { standalone, waitedForAndroid });
+  if (!hint) return null;
 
-  return null;
+  const text = {
+    "in-app": {
+      es: "Para instalar la app, abre esta página en Chrome o Safari.",
+      en: "To install the app, open this page in Chrome or Safari.",
+    },
+    ios: {
+      es: "Para instalar: toca Compartir y luego «Agregar a la pantalla de inicio».",
+      en: "To install: tap Share, then “Add to Home Screen”.",
+    },
+    android: {
+      es: "Para instalar: abre el menú ⋮ del navegador y toca «Instalar app» o «Agregar a la pantalla principal».",
+      en: "To install: open the browser menu ⋮ and tap “Install app” or “Add to Home screen”.",
+    },
+  }[hint];
+
+  return (
+    <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex w-[min(92vw,24rem)] -translate-x-1/2 items-center gap-2 print:hidden">
+      <p className="flex-1 rounded-lg bg-accent-fill px-4 py-2.5 text-center text-caption text-on-accent shadow-float">
+        {pick(locale, text)}
+      </p>
+      <DismissButton label={closeLabel} onClick={dismiss} />
+    </div>
+  );
 }
 
 /** Small round close control that hides the install prompt. */
