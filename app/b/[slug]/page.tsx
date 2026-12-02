@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { businessAppMetadata } from "@/lib/pwa/load-business-app";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
 import { JoinForm } from "@/components/member/join-form";
@@ -15,10 +16,15 @@ import { toCardLook } from "@/modules/card-design/application/card-design-use-ca
 import { DEFAULT_CARD_DESIGN } from "@/modules/card-design/domain/card-design";
 
 // A signup page is for people holding the QR code, not for search engines.
-export const metadata: Metadata = {
-  title: "Join",
-  robots: { index: false, follow: false },
-};
+/** The business's own app: installing from here puts its name and logo on the home screen. */
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return {
+    title: "Join",
+    robots: { index: false, follow: false },
+    ...(await businessAppMetadata(slug)),
+  };
+}
 
 /**
  * The page a business QR code opens: sign up as a customer of that business. The

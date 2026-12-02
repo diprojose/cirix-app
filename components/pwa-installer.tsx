@@ -10,6 +10,7 @@ import {
   type BeforeInstallPromptEvent,
   type InstallWindow,
 } from "@/components/pwa-install-capture";
+import { appKeyForPath } from "@/lib/pwa/business-app";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
@@ -103,7 +104,12 @@ export function PwaInstaller() {
 
   const closeLabel = pick(locale, { es: "Cerrar", en: "Close" });
 
-  if (installEvent) {
+  // The event belongs to the app (manifest) of the page it was captured on: a card's
+  // business app or the generic Cirix one. Offer it only on a page of that same app.
+  const capturedPath = typeof window === "undefined" ? undefined : (window as InstallWindow).__cirixInstallPath;
+  const sameApp = capturedPath !== undefined && appKeyForPath(capturedPath) === appKeyForPath(pathname ?? "");
+
+  if (installEvent && sameApp) {
     return (
       <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 print:hidden">
         <button

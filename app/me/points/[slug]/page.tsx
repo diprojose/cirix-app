@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { businessAppMetadata } from "@/lib/pwa/load-business-app";
 import { notFound, redirect } from "next/navigation";
 import { LocalizedLink } from "@/components/localized-link";
 import { PointsView } from "@/components/receipts/points-view";
@@ -18,10 +19,15 @@ import { makeGetCardDesign } from "@/modules/card-design/infrastructure/card-des
 import { toCardLook } from "@/modules/card-design/application/card-design-use-cases";
 import { DEFAULT_CARD_DESIGN, firstName } from "@/modules/card-design/domain/card-design";
 
-export const metadata: Metadata = {
-  title: "My points",
-  robots: { index: false, follow: false },
-};
+/** The business's own app: installing from here puts its name and logo on the home screen. */
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return {
+    title: "My points",
+    robots: { index: false, follow: false },
+    ...(await businessAppMetadata(slug)),
+  };
+}
 
 /** One customer's points in one supermarket, where they scan their receipts. */
 export default async function PointsPage({ params }: { params: Promise<{ slug: string }> }) {

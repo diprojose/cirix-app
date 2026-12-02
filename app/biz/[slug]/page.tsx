@@ -61,7 +61,7 @@ export default async function BusinessDashboardPage({ params }: { params: Promis
             {rows.length > 0 && (
               // A plain download link: the route answers with the CSV file and the browser saves it.
               <a
-                href={`/api/member/biz/${access.business.slug}/customers/export`}
+                href={`/api/member/biz/${access.business.slug}/customers/export?lang=${locale}`}
                 download
                 className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border bg-surface px-4 py-2 text-label font-medium text-text transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >

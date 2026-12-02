@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { businessAppMetadata } from "@/lib/pwa/load-business-app";
 import { notFound, redirect } from "next/navigation";
 import { LocalizedLink } from "@/components/localized-link";
 import { StampCardView } from "@/components/stamps/stamp-card-view";
@@ -15,10 +16,15 @@ import { toCardLook } from "@/modules/card-design/application/card-design-use-ca
 import { DEFAULT_CARD_DESIGN, firstName } from "@/modules/card-design/domain/card-design";
 import { makeGetCustomer } from "@/modules/crm/infrastructure/di/crm-core-container";
 
-export const metadata: Metadata = {
-  title: "My card",
-  robots: { index: false, follow: false },
-};
+/** The business's own app: installing from here puts its name and logo on the home screen. */
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  return {
+    title: "My card",
+    robots: { index: false, follow: false },
+    ...(await businessAppMetadata(slug)),
+  };
+}
 
 /**
  * One customer's stamp card in one business, with their personal QR. Opened from

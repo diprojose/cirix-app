@@ -73,7 +73,9 @@ export function isPublicAsset(pathname: string): boolean {
     pathname.startsWith("/brand/") ||
     pathname.startsWith("/products/") ||
     // A business's card logo, cover and stamp: shown on its signup page before anyone signs in.
-    pathname.startsWith("/api/card-images/")
+    pathname.startsWith("/api/card-images/") ||
+    // A business's installable app: its manifest and home screen icon, fetched without cookies.
+    /^\/api\/app\/[a-z0-9-]+\/(?:manifest|icon)$/.test(pathname)
   );
 }
 

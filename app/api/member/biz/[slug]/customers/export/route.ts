@@ -1,5 +1,6 @@
 import { checkBusinessApiAccess } from "@/lib/auth/business-access";
 import { getCurrentLocale } from "@/lib/i18n";
+import { hasLocale } from "@/lib/locale";
 import { pick } from "@/lib/locale";
 import { exportFileName, toCsv, type CsvCell } from "@/modules/crm/application/customers-csv";
 import { makeExportCustomers } from "@/modules/crm/infrastructure/di/crm-core-container";
@@ -24,7 +25,7 @@ function chunks<T>(items: readonly T[], size: number): T[][] {
  * the list itself (`customers:read`: the owner or a Cirix administrator); the
  * business comes from the slug on the server. Every download is audited.
  */
-export async function GET(_request: Request, context: { params: Promise<{ slug: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ slug: string }> }) {
   const { slug } = await context.params;
   const gate = await checkBusinessApiAccess(slug, "customers:read");
   if (!gate.ok) return gate.response;
@@ -52,7 +53,9 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
     }
   }
 
-  const locale = await getCurrentLocale();
+  // The download link names the language of the screen it was clicked on.
+  const asked = new URL(request.url).searchParams.get("lang") ?? "";
+  const locale = hasLocale(asked) ? asked : await getCurrentLocale();
   const header = [
     pick(locale, { es: "Nombre", en: "Name" }),
     pick(locale, { es: "Correo", en: "Email" }),

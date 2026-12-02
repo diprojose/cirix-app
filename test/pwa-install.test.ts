@@ -68,11 +68,12 @@ describe("early capture script", () => {
       addEventListener: (type: string, fn: (event: unknown) => void) => (listeners[type] = fn),
       dispatchEvent: (event: { type: string }) => announced.push(event.type),
     };
-    new Function("window", "Event", INSTALL_CAPTURE_SCRIPT)(
+    new Function("window", "Event", "location", INSTALL_CAPTURE_SCRIPT)(
       win,
       class {
         constructor(public type: string) {}
       },
+      { pathname: "/es/me/cards/cafe-demo" },
     );
 
     let prevented = false;
@@ -81,6 +82,7 @@ describe("early capture script", () => {
 
     expect(prevented).toBe(true);
     expect(win.__cirixInstallPrompt).toBe(event);
+    expect(win.__cirixInstallPath).toBe("/es/me/cards/cafe-demo");
     expect(announced).toEqual([INSTALL_READY_EVENT]);
   });
 });

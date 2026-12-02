@@ -1,1 +1,1 @@
-export { default, metadata } from "../../../b/[slug]/page";
+export { default, generateMetadata } from "../../../b/[slug]/page";

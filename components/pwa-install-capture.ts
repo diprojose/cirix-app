@@ -15,14 +15,18 @@ export interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-export type InstallWindow = Window & { __cirixInstallPrompt?: BeforeInstallPromptEvent };
+export type InstallWindow = Window & {
+  __cirixInstallPrompt?: BeforeInstallPromptEvent;
+  /** The page the event was captured on: each business has its own app (manifest). */
+  __cirixInstallPath?: string;
+};
 
 export const INSTALL_READY_EVENT = "cirix-install-ready";
 
 /** Inline script for the document head. Keep it tiny and dependency free. */
 export const INSTALL_CAPTURE_SCRIPT =
   `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();` +
-  `window.__cirixInstallPrompt=e;window.dispatchEvent(new Event("${INSTALL_READY_EVENT}"))});`;
+  `window.__cirixInstallPrompt=e;window.__cirixInstallPath=location.pathname;window.dispatchEvent(new Event("${INSTALL_READY_EVENT}"))});`;
 
 /** Closing the offer hides it for this long, then it may come back. */
 export const DISMISS_FOR_MS = 3 * 24 * 60 * 60 * 1000;
