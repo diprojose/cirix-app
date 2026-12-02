@@ -93,8 +93,8 @@ export class InvalidTableCodeError extends DomainError {
 export class InvalidReportRangeError extends DomainError {
   readonly code = "stamps/invalid-range";
 
-  constructor(days: number) {
-    super(`Activity is not reported over ${days} days.`);
+  constructor(range: number | string) {
+    super(typeof range === "number" ? `Activity is not reported over ${range} days.` : `Activity cannot be reported for ${range}.`);
   }
 }
 

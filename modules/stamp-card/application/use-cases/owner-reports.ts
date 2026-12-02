@@ -80,9 +80,30 @@ export type StampActivityDto = {
   topTableCustomers: { userId: string; stamps: number }[];
 };
 
-export type GetStampActivityInput = { businessId: string; days: number };
+/** Longest custom range an owner can ask for, in days: a year, leap day included. */
+export const MAX_CUSTOM_RANGE_DAYS = 366;
 
-/** Totals for the last `days` days (today included): by employee, by source, and the heaviest table QR users. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Whether text is a real calendar day as `YYYY-MM-DD` (rejects 2026-02-30). */
+export const isActivityDay = (value: string): boolean => {
+  if (!DAY.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+};
+
+/** Days from `fromDay` to `toDay`, both included. */
+export const daysInRange = (fromDay: string, toDay: string): number =>
+  Math.round((Date.parse(`${toDay}T00:00:00Z`) - Date.parse(`${fromDay}T00:00:00Z`)) / 86_400_000) + 1;
+
+/** Either one of the preset periods ending today, or a custom range of days. */
+export type GetStampActivityInput = { businessId: string } & ({ days: number } | { from: string; to: string });
+
+/**
+ * Totals for the last `days` days (today included) or for a custom range of
+ * days: by employee, by source, and the heaviest table QR users. A custom range
+ * must be real days, in order, not in the future, and at most a year long.
+ */
 export class GetStampActivity implements UseCase<GetStampActivityInput, StampActivityDto> {
   constructor(
     private readonly activity: StampActivityReader,
@@ -90,10 +111,25 @@ export class GetStampActivity implements UseCase<GetStampActivityInput, StampAct
   ) {}
 
   async execute(input: GetStampActivityInput): Promise<Result<StampActivityDto, DomainError>> {
-    if (!isActivityPeriod(input.days)) return err(new InvalidReportRangeError(input.days));
     const today = this.now();
-    const toDay = activityDay(today.toISOString());
-    const fromDay = activityDay(new Date(today.getTime() - (input.days - 1) * 86_400_000).toISOString());
+    const todayDay = activityDay(today.toISOString());
+    let fromDay: string;
+    let toDay: string;
+    if ("days" in input) {
+      if (!isActivityPeriod(input.days)) return err(new InvalidReportRangeError(input.days));
+      toDay = todayDay;
+      fromDay = activityDay(new Date(today.getTime() - (input.days - 1) * 86_400_000).toISOString());
+    } else {
+      const valid =
+        isActivityDay(input.from) &&
+        isActivityDay(input.to) &&
+        input.from <= input.to &&
+        input.to <= todayDay &&
+        daysInRange(input.from, input.to) <= MAX_CUSTOM_RANGE_DAYS;
+      if (!valid) return err(new InvalidReportRangeError(`${input.from}..${input.to}`));
+      fromDay = input.from;
+      toDay = input.to;
+    }
     const days = await this.activity.days(input.businessId, fromDay, toDay);
 
     const staff = new Map<string, { stamps: number; redemptions: number }>();

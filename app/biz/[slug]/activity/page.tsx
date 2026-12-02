@@ -5,7 +5,7 @@ import { requireBusinessAccess } from "@/lib/auth/business-access";
 import { getCurrentLocale, pick } from "@/lib/i18n";
 import { makeListTeam } from "@/core/tenancy/infrastructure/di/tenancy-container";
 import { makeGetCustomer } from "@/modules/crm/infrastructure/di/crm-core-container";
-import { ACTIVITY_PERIODS, isActivityPeriod } from "@/modules/stamp-card/application/use-cases/owner-reports";
+import { ACTIVITY_PERIODS, isActivityPeriod, MAX_CUSTOM_RANGE_DAYS } from "@/modules/stamp-card/application/use-cases/owner-reports";
 import { makeGetStampActivity } from "@/modules/stamp-card/infrastructure/di/stamp-card-container";
 
 export const metadata: Metadata = {
@@ -28,7 +28,7 @@ export default async function ActivityPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ days?: string | string[] }>;
+  searchParams: Promise<{ days?: string | string[]; from?: string | string[]; to?: string | string[] }>;
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const locale = await getCurrentLocale();
@@ -36,14 +36,26 @@ export default async function ActivityPage({
   const { access } = await requireBusinessAccess(slug, "customers:read");
   if (access.business.kind === "supermarket") notFound();
 
-  const requested = Number(typeof query.days === "string" ? query.days : DEFAULT_PERIOD);
+  const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : "");
+  const from = one(query.from);
+  const to = one(query.to);
+  const wantsRange = from !== "" || to !== "";
+  const requested = Number(one(query.days) || DEFAULT_PERIOD);
   const days = isActivityPeriod(requested) ? requested : DEFAULT_PERIOD;
-  const [report, team] = await Promise.all([
-    makeGetStampActivity().execute({ businessId: access.business.id, days }),
+  const getActivity = makeGetStampActivity();
+  const [ranged, team] = await Promise.all([
+    wantsRange ? getActivity.execute({ businessId: access.business.id, from, to }) : null,
     makeListTeam().execute(access.business.id),
   ]);
+  // A range that is not valid (reversed, in the future, over a year) falls back to the preset, with a note.
+  const rangeRejected = ranged !== null && !ranged.ok;
+  const report = ranged?.ok ? ranged : await getActivity.execute({ businessId: access.business.id, days });
   if (!report.ok) notFound();
   const activity = report.value;
+  const custom = ranged?.ok === true;
+  const today = new Date().toISOString().slice(0, 10);
+  const dayLabel = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const showDay = (day: string) => dayLabel.format(new Date(`${day}T00:00:00Z`));
 
   const emails = new Map((team.ok ? team.value : []).map((member) => [member.userId, member.email]));
   const getCustomer = makeGetCustomer();
@@ -63,24 +75,59 @@ export default async function ActivityPage({
         <h1 className="text-display font-bold tracking-tight text-text">{pick(locale, { es: "Actividad", en: "Activity" })}</h1>
         <p className="text-label text-text-muted">
           {pick(locale, {
-            es: "Visitas y premios de los últimos días, incluido hoy.",
-            en: "Visits and rewards over the last few days, today included.",
+            es: `Visitas y premios del ${showDay(activity.fromDay)} al ${showDay(activity.toDay)}, ambos incluidos.`,
+            en: `Visits and rewards from ${showDay(activity.fromDay)} to ${showDay(activity.toDay)}, both included.`,
           })}
         </p>
       </header>
 
-      <nav aria-label={pick(locale, { es: "Periodo", en: "Period" })} className="flex flex-wrap gap-2">
-        {ACTIVITY_PERIODS.map((period) => (
-          <LocalizedLink
-            key={period}
-            href={`/biz/${access.business.slug}/activity?days=${period}`}
-            aria-current={period === days ? "page" : undefined}
-            className={`${PERIOD} ${period === days ? "border-accent bg-accent-soft text-accent-strong" : "border-border bg-surface text-text hover:bg-stone-100"}`}
-          >
-            {pick(locale, { es: `${period} días`, en: `${period} days` })}
-          </LocalizedLink>
-        ))}
-      </nav>
+      <div className="flex flex-col gap-3">
+        <nav aria-label={pick(locale, { es: "Periodo", en: "Period" })} className="flex flex-wrap gap-2">
+          {ACTIVITY_PERIODS.map((period) => {
+            const current = !custom && period === days;
+            return (
+              <LocalizedLink
+                key={period}
+                href={`/biz/${access.business.slug}/activity?days=${period}`}
+                aria-current={current ? "page" : undefined}
+                className={`${PERIOD} ${current ? "border-accent bg-accent-soft text-accent-strong" : "border-border bg-surface text-text hover:bg-stone-100"}`}
+              >
+                {pick(locale, { es: `${period} días`, en: `${period} days` })}
+              </LocalizedLink>
+            );
+          })}
+        </nav>
+
+        {/* A plain GET form: the range lands in the address, so it can be bookmarked or shared. */}
+        <form
+          method="get"
+          aria-label={pick(locale, { es: "Fechas personalizadas", en: "Custom dates" })}
+          className={`flex flex-wrap items-end gap-3 rounded-2xl border p-3 ${custom ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
+        >
+          <label className="flex flex-col gap-1 text-caption font-medium text-text-muted">
+            {pick(locale, { es: "Desde", en: "From" })}
+            <input type="date" name="from" required max={today} defaultValue={custom ? activity.fromDay : from || activity.fromDay}
+              className="min-h-11 rounded-xl border border-border bg-surface px-3 text-label text-text focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent" />
+          </label>
+          <label className="flex flex-col gap-1 text-caption font-medium text-text-muted">
+            {pick(locale, { es: "Hasta", en: "To" })}
+            <input type="date" name="to" required max={today} defaultValue={custom ? activity.toDay : to || activity.toDay}
+              className="min-h-11 rounded-xl border border-border bg-surface px-3 text-label text-text focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent" />
+          </label>
+          <button type="submit"
+            className="inline-flex min-h-11 items-center rounded-pill bg-accent-fill px-5 text-label font-semibold text-on-accent transition-colors hover:bg-accent-fill-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+            {pick(locale, { es: "Ver", en: "Show" })}
+          </button>
+        </form>
+        {rangeRejected && (
+          <p role="alert" className="text-label text-danger">
+            {pick(locale, {
+              es: `Ese rango no es válido: la fecha inicial debe ir antes que la final, ninguna puede ser futura y el rango no puede pasar de ${MAX_CUSTOM_RANGE_DAYS} días. Mostramos los últimos ${days} días.`,
+              en: `That range is not valid: the start must come before the end, neither can be in the future, and it can't exceed ${MAX_CUSTOM_RANGE_DAYS} days. Showing the last ${days} days.`,
+            })}
+          </p>
+        )}
+      </div>
 
       <section aria-label={pick(locale, { es: "Resumen", en: "Summary" })} className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className={TILE}>

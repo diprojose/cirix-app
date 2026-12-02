@@ -145,6 +145,37 @@ describe("stamp activity report", () => {
     const result = await report(days);
     expect(!result.ok && result.error.code).toBe("stamps/invalid-range");
   });
+
+  const range = (from: string, to: string) =>
+    new GetStampActivity(cards.activity, () => T0).execute({ businessId: BIZ, from, to });
+
+  it("reports a custom range of days, both ends included", async () => {
+    await stamp(cards, "before", null, new Date("2026-03-01T23:59:59.000Z"));
+    await stamp(cards, "first", null, new Date("2026-03-02T00:00:00.000Z"));
+    await stamp(cards, "last", null, new Date("2026-03-05T23:59:59.000Z"));
+    await stamp(cards, "after", null, new Date("2026-03-06T00:00:00.000Z"));
+    const result = await range("2026-03-02", "2026-03-05");
+    expect(result.ok && result.value.fromDay).toBe("2026-03-02");
+    expect(result.ok && result.value.toDay).toBe("2026-03-05");
+    expect(result.ok && result.value.topTableCustomers.map((entry) => entry.userId).sort()).toEqual(["first", "last"]);
+  });
+
+  it("accepts a single day and a range ending today", async () => {
+    expect((await range("2026-03-10", "2026-03-10")).ok).toBe(true);
+    expect((await range("2025-03-10", "2026-03-10")).ok).toBe(true);
+  });
+
+  it.each([
+    ["reversed", "2026-03-05", "2026-03-02"],
+    ["in the future", "2026-03-09", "2026-03-11"],
+    ["over a year", "2025-03-08", "2026-03-10"],
+    ["not a real day", "2026-02-30", "2026-03-02"],
+    ["badly written", "2026-3-2", "2026-03-05"],
+    ["empty", "", "2026-03-05"],
+  ])("refuses a custom range that is %s", async (_label, from, to) => {
+    const result = await range(from, to);
+    expect(!result.ok && result.error.code).toBe("stamps/invalid-range");
+  });
 });
 
 /** Accounts by email; reserving one for an unknown address, as Firebase does. */
