@@ -8,6 +8,7 @@ import { cardInk, STAMP_ICONS, type CardDesign, type CardImageKind } from "@/mod
 import type { CardDesignDto, CardLook } from "@/modules/card-design/application/card-design-use-cases";
 import { CardFace, StampGrid } from "./card-face";
 import { brandStyle } from "./brand-style";
+import { ColorField } from "./color-field";
 import { StampIcon, STAMP_ICON_LABELS } from "./stamp-icons";
 
 /** Colours that suit most businesses, each with good contrast for the card's text. */
@@ -209,10 +210,7 @@ export function DesignEditor({
               />
             ))}
           </div>
-          <label className="flex items-center gap-3 text-label text-text">
-            <input type="color" value={design.color} onChange={(event) => update({ color: event.target.value.toLowerCase() })} className="h-11 w-14 cursor-pointer rounded-lg border border-border bg-surface" />
-            {pick(locale, { es: "Otro color (el de tu marca)", en: "Another colour (your brand's)" })}
-          </label>
+          <ColorField color={design.color} logoUrl={look.logoUrl} onChange={(color) => update({ color })} />
         </section>
 
         {pictureRow(
