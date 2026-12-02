@@ -282,6 +282,10 @@ describe("the owner's settings", () => {
     expect(rules.pointsPerDollar).toBe(2);
   });
 
+  it("accept receipts up to 60 days old", () => {
+    expect(settings({ maxAgeDays: 60 }).maxAgeDays).toBe(60);
+  });
+
   it("round part of a point down", () => {
     expect(settings().pointsFor(311)).toBe(6);
     expect(settings({ pointsPerDollar: 1 }).pointsFor(99)).toBe(0);
@@ -289,7 +293,7 @@ describe("the owner's settings", () => {
 
   it.each([
     { maxAgeDays: 0 },
-    { maxAgeDays: 31 },
+    { maxAgeDays: 61 },
     { maxAmountDollars: 0 },
     { pointsPerDollar: 0 },
     { pointsPerDollar: 1.5 },

@@ -32,7 +32,8 @@ export const RECEIPT_LIMITS = {
   maxStoreName: 60,
   maxMerchantIds: 5,
   minMaxAgeDays: 1,
-  maxMaxAgeDays: 30,
+  // Cirix asked for up to 60 days (26 Nov 2026). Used receipt ids are kept for good, so an old receipt still cannot count twice.
+  maxMaxAgeDays: 60,
   minMaxAmountDollars: 1,
   maxMaxAmountDollars: 100_000,
   minPointsPerDollar: 1,

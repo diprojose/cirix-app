@@ -22,7 +22,7 @@ El total y los identificadores **siempre salen de la foto en el servidor**. Si e
 | Activo | No | |
 | Cómo aparece el negocio en el recibo | El nombre del negocio | Hasta 5, uno por línea. Si el nombre es un logo que el OCR no puede leer, usar la dirección. |
 | Merchant ID | Vacío | La prueba más fiable. Si está configurado y el recibo trae otro, se rechaza aunque el nombre coincida. |
-| Antigüedad máxima | 2 días | De 1 a 30. |
+| Antigüedad máxima | 2 días | De 1 a 60. |
 | Monto máximo | 500 dólares | Por encima se rechaza, sea un error de lectura o una falsificación. |
 | Puntos por dólar (supermercado) | 2 | Entero, de 1 a 100. Las fracciones de punto se redondean hacia abajo. |
 | Recibos por cliente al día (supermercado) | 3 | En restaurantes manda la espera entre sellos del programa. |
