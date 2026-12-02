@@ -54,9 +54,30 @@ export default async function BusinessDashboardPage({ params }: { params: Promis
         </p>
       ) : (
         <section aria-labelledby="customers-title" className="flex flex-col gap-3">
-          <h1 id="customers-title" className="text-display font-bold tracking-tight text-text">
-            {pick(locale, { es: "Clientes", en: "Customers" })}
-          </h1>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 id="customers-title" className="text-display font-bold tracking-tight text-text">
+              {pick(locale, { es: "Clientes", en: "Customers" })}
+            </h1>
+            {rows.length > 0 && (
+              // A plain download link: the route answers with the CSV file and the browser saves it.
+              <a
+                href={`/api/member/biz/${access.business.slug}/customers/export`}
+                download
+                className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-border bg-surface px-4 py-2 text-label font-medium text-text transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-4">
+                  <path d="M10 3v10m0 0-4-4m4 4 4-4M4 16h12" />
+                </svg>
+                {pick(locale, { es: "Exportar CSV", en: "Export CSV" })}
+              </a>
+            )}
+          </div>
+          {rows.length > 0 && (<p className="text-caption text-text-muted">
+            {pick(locale, {
+              es: "El archivo trae nombre, correo, teléfono y avance de todos tus clientes, listo para Zoho, HubSpot o Excel.",
+              en: "The file has every customer's name, email, phone and progress, ready for Zoho, HubSpot or Excel.",
+            })}
+          </p>)}
           {rows.length === 0 ? (
             <p className="text-label text-text-muted">
               {pick(locale, {

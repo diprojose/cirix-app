@@ -11,6 +11,8 @@ import { GetCustomerTimeline } from "../../application/use-cases/get-customer-ti
 import { RecordCustomerEvent } from "../../application/use-cases/record-customer-event";
 import { ListMyCustomerBusinesses } from "../../application/use-cases/list-my-customer-businesses";
 import { GetCustomer } from "../../application/use-cases/get-customer";
+import { ExportCustomers } from "../../application/use-cases/export-customers";
+import { getAuditTrail } from "@/core/audit/infrastructure/di/audit-container";
 
 /*
  * Composition root for the CRM core (customers and their timeline). The only
@@ -42,6 +44,9 @@ export const makeGetCustomer = (): GetCustomer => new GetCustomer(customers());
 
 /** Builds the "list customers" use case (owner view of one business). */
 export const makeListCustomers = (): ListCustomers => new ListCustomers(customers());
+
+/** Builds the "export customers" use case (the owner's CSV download, audited). */
+export const makeExportCustomers = (): ExportCustomers => new ExportCustomers(customers(), getAuditTrail());
 
 /** Builds the "customer timeline" use case. */
 export const makeGetCustomerTimeline = (): GetCustomerTimeline => new GetCustomerTimeline(customers(), events());
