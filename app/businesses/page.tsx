@@ -47,8 +47,8 @@ export default async function BusinessesPage() {
           <p className="text-body font-medium text-text">{pick(locale, { es: "Todavía no hay negocios.", en: "No businesses yet." })}</p>
           <p className="text-label text-text-muted">
             {pick(locale, {
-              es: "Crea el primero con su nombre, si es restaurante o supermercado, y el correo de su dueño.",
-              en: "Create the first one with its name, whether it is a restaurant or a supermarket, and its owner's email.",
+              es: "Crea el primero con su nombre, si su programa es por visitas o por puntos, y el correo de su dueño.",
+              en: "Create the first one with its name, whether its program runs on visits or points, and its owner's email.",
             })}
           </p>
         </div>

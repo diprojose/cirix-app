@@ -1,7 +1,11 @@
 /**
- * The kind of business decides which loyalty experience it gets: a supermarket
- * earns points per purchase, a restaurant collects stamps per visit. `other`
- * covers businesses that only use the shared CRM.
+ * The kind of business decides which loyalty experience it gets: `supermarket`
+ * earns points per purchase, `restaurant` collects visits. `other` covers
+ * businesses that only use the shared CRM.
+ *
+ * Since 26 Nov 2026 the interface calls them "Por puntos" and "Por visitas", so a
+ * barber or a spa fits too. The stored values keep their original names: existing
+ * businesses need no migration.
  */
 export const BUSINESS_KINDS = ["supermarket", "restaurant", "other"] as const;
 

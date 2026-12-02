@@ -84,13 +84,19 @@ export function CreateBusinessForm() {
   const kinds: { value: Kind; title: string; hint: string }[] = [
     {
       value: "restaurant",
-      title: pick(locale, { es: "Restaurante", en: "Restaurant" }),
-      hint: pick(locale, { es: "Tarjeta de visitas con premio al completarla.", en: "Visit card with a reward when it is complete." }),
+      title: pick(locale, { es: "Por visitas", en: "Visits" }),
+      hint: pick(locale, {
+        es: "Tarjeta de visitas con premio al completarla. Para restaurantes, cafeterías, barberías, salones de belleza o spas.",
+        en: "Visit card with a reward when it is complete. For restaurants, coffee shops, barbers, beauty salons or spas.",
+      }),
     },
     {
       value: "supermarket",
-      title: pick(locale, { es: "Supermercado", en: "Supermarket" }),
-      hint: pick(locale, { es: "Puntos por compra y catálogo de premios.", en: "Points per purchase and a reward catalog." }),
+      title: pick(locale, { es: "Por puntos", en: "Points" }),
+      hint: pick(locale, {
+        es: "Puntos por cada dólar de compra y catálogo de premios. Para supermercados, tiendas o farmacias.",
+        en: "Points for every dollar spent and a reward catalog. For supermarkets, shops or pharmacies.",
+      }),
     },
   ];
 
@@ -119,7 +125,7 @@ export function CreateBusinessForm() {
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className={`${LABEL} mb-2`}>{pick(locale, { es: "Tipo de negocio", en: "Business type" })}</legend>
+        <legend className={`${LABEL} mb-2`}>{pick(locale, { es: "Tipo de programa", en: "Program type" })}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {kinds.map((option) => (
             <label key={option.value}

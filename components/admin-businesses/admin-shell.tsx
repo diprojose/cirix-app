@@ -38,8 +38,9 @@ export function AdminShell({ locale, back, children }: { locale: Locale; back?: 
 }
 
 export const KIND_LABEL = {
-  restaurant: { es: "Restaurante", en: "Restaurant" },
-  supermarket: { es: "Supermercado", en: "Supermarket" },
+  // Stored kinds keep their original names; people see the program they run.
+  restaurant: { es: "Por visitas", en: "Visits" },
+  supermarket: { es: "Por puntos", en: "Points" },
   other: { es: "Otro", en: "Other" },
 } as const;
 

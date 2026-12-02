@@ -24,7 +24,7 @@ const COPY: { es: { heading: string; updated: string; sections: Section[] }; en:
       {
         title: "Quiénes somos",
         paragraphs: [
-          "Cirix (Fort Myers, Florida) opera esta plataforma de fidelización. Cada restaurante o supermercado administra su propio programa de visitas o puntos dentro de ella.",
+          "Cirix (Fort Myers, Florida) opera esta plataforma de fidelización. Cada negocio administra su propio programa de visitas o puntos dentro de ella.",
         ],
       },
       {
@@ -86,7 +86,7 @@ const COPY: { es: { heading: string; updated: string; sections: Section[] }; en:
       {
         title: "Who we are",
         paragraphs: [
-          "Cirix (Fort Myers, Florida) runs this loyalty platform. Each restaurant or supermarket manages its own visits or points program on it.",
+          "Cirix (Fort Myers, Florida) runs this loyalty platform. Each business manages its own visits or points program on it.",
         ],
       },
       {

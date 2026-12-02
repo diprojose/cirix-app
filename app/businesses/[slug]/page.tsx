@@ -55,7 +55,7 @@ export default async function BusinessAdminPage({
         <h1 className="text-display font-bold tracking-tight text-text">{business.name}</h1>
         <dl className="grid gap-x-8 gap-y-2 text-label sm:grid-cols-3">
           <div className="flex flex-col">
-            <dt className="text-caption text-text-muted">{pick(locale, { es: "Tipo", en: "Type" })}</dt>
+            <dt className="text-caption text-text-muted">{pick(locale, { es: "Programa", en: "Program" })}</dt>
             <dd className="text-text">{pick(locale, KIND_LABEL[business.kind])}</dd>
           </div>
           <div className="flex flex-col">
