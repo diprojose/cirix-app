@@ -43,6 +43,13 @@ export function isDismissalActive(stored: string | null, now: number): boolean {
 
 export type InstallHint = "in-app" | "ios" | "android";
 
+/** Which iOS browser is showing the page: their Share buttons sit in different places. */
+export function iosBrowserFor(userAgent: string): "chrome" | "safari" | "other" {
+  if (/CriOS/i.test(userAgent)) return "chrome";
+  if (/FxiOS|EdgiOS|OPiOS|YaBrowser|DuckDuckGo/i.test(userAgent)) return "other";
+  return "safari";
+}
+
 const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)/i;
 
 /**

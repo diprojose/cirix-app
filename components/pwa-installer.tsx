@@ -6,6 +6,7 @@ import { pick } from "@/lib/locale";
 import {
   INSTALL_READY_EVENT,
   installHintFor,
+  iosBrowserFor,
   isDismissalActive,
   type BeforeInstallPromptEvent,
   type InstallWindow,
@@ -58,6 +59,7 @@ export function PwaInstaller() {
   const [dismissed, setDismissed] = useState(() => typeof window !== "undefined" && readDismissed());
   const [installed, setInstalled] = useState(false);
   const [waitedForAndroid, setWaitedForAndroid] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
   // The server cannot know the device, so the first render on the client must match it.
   const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
 
@@ -137,14 +139,73 @@ export function PwaInstaller() {
   const hint = installHintFor(navigator.userAgent, { standalone, waitedForAndroid });
   if (!hint) return null;
 
+  // iOS never lets a page install itself, but people still look for the button:
+  // offer it and explain the Share menu steps for their browser when tapped.
+  if (hint === "ios") {
+    const browser = iosBrowserFor(navigator.userAgent);
+    const steps =
+      browser === "chrome"
+        ? pick(locale, {
+            es: [
+              "Toca el botón Compartir (cuadro con flecha ↑) en la barra de dirección, arriba a la derecha.",
+              "Toca «Agregar a la pantalla de inicio». Si no aparece, desliza la lista hacia abajo.",
+              "Toca «Agregar».",
+            ],
+            en: [
+              "Tap the Share button (square with ↑ arrow) in the address bar, top right.",
+              "Tap “Add to Home Screen”. If it is not there, scroll the list down.",
+              "Tap “Add”.",
+            ],
+          })
+        : browser === "safari"
+          ? pick(locale, {
+              es: [
+                "Toca el botón Compartir (cuadro con flecha ↑) en la barra de abajo. Si no lo ves, toca ··· primero.",
+                "Desliza y toca «Agregar a inicio» o «Agregar a la pantalla de inicio».",
+                "Toca «Agregar».",
+              ],
+              en: [
+                "Tap the Share button (square with ↑ arrow) in the bottom bar. If you cannot see it, tap ··· first.",
+                "Scroll and tap “Add to Home Screen”.",
+                "Tap “Add”.",
+              ],
+            })
+          : pick(locale, {
+              es: ["Abre esta página en Safari o Chrome para poder instalar la app."],
+              en: ["Open this page in Safari or Chrome to install the app."],
+            });
+
+    return (
+      <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex w-[min(92vw,24rem)] -translate-x-1/2 flex-col items-center gap-2 print:hidden">
+        {showSteps && (
+          <div role="dialog" aria-label={pick(locale, { es: "Cómo instalar la app", en: "How to install the app" })} className="w-full rounded-lg bg-accent-fill px-4 py-3 text-caption text-on-accent shadow-float">
+            <p className="font-semibold">{pick(locale, { es: "Cómo instalar la app", en: "How to install the app" })}</p>
+            <ol className="mt-1.5 list-decimal space-y-1 pl-5">
+              {steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={showSteps}
+            onClick={() => setShowSteps((open) => !open)}
+            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-pill bg-accent-fill px-5 text-label font-semibold text-on-accent shadow-accent transition-colors hover:bg-accent-fill-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-fill focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          >
+            {pick(locale, { es: "Instalar app", en: "Install app" })}
+          </button>
+          <DismissButton label={closeLabel} onClick={dismiss} />
+        </div>
+      </div>
+    );
+  }
+
   const text = {
     "in-app": {
       es: "Para instalar la app, abre esta página en Chrome o Safari.",
       en: "To install the app, open this page in Chrome or Safari.",
-    },
-    ios: {
-      es: "Para instalar: toca Compartir y luego «Agregar a la pantalla de inicio».",
-      en: "To install: tap Share, then “Add to Home Screen”.",
     },
     android: {
       es: "Para instalar: abre el menú ⋮ del navegador y toca «Instalar app» o «Agregar a la pantalla principal».",

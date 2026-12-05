@@ -5,6 +5,7 @@ import {
   INSTALL_CAPTURE_SCRIPT,
   INSTALL_READY_EVENT,
   installHintFor,
+  iosBrowserFor,
   isDismissalActive,
 } from "@/components/pwa-install-capture";
 
@@ -57,6 +58,17 @@ describe("install instruction by device", () => {
   it("shows nothing on desktop or inside the installed app", () => {
     expect(installHintFor(DESKTOP_CHROME, base)).toBeNull();
     expect(installHintFor(IPHONE_SAFARI, { ...base, standalone: true })).toBeNull();
+  });
+});
+
+describe("iOS browser", () => {
+  const IPHONE_CHROME =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1";
+  it("tells Chrome from Safari, since their Share buttons sit in different places", () => {
+    expect(iosBrowserFor(IPHONE_CHROME)).toBe("chrome");
+    expect(iosBrowserFor(IPHONE_SAFARI)).toBe("safari");
+    expect(iosBrowserFor(IPHONE_SAFARI.replace("Version/18.1", "FxiOS/133.0"))).toBe("other");
+    expect(installHintFor(IPHONE_CHROME, { standalone: false, waitedForAndroid: false })).toBe("ios");
   });
 });
 
