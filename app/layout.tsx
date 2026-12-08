@@ -4,6 +4,7 @@ import "./globals.css";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { LocaleProvider } from "@/components/locale-provider";
 import { PwaInstaller } from "@/components/pwa-installer";
+import { cirixIconUrl } from "@/lib/pwa/cirix-icons";
 import { INSTALL_CAPTURE_SCRIPT } from "@/components/pwa-install-capture";
 import { RouteTheme } from "@/components/route-theme";
 import { ToastProvider } from "@/components/toast-provider";
@@ -46,7 +47,7 @@ export const metadata: Metadata = {
       { url: "/brand/favicon.svg", type: "image/svg+xml" },
       { url: "/brand/favicon-32x32.png", type: "image/png", sizes: "32x32" },
     ],
-    apple: { url: "/brand/apple-touch-icon.png", sizes: "180x180" },
+    apple: { url: cirixIconUrl("/brand/apple-touch-icon.png"), sizes: "180x180" },
   },
 };
 

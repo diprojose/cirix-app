@@ -1,115 +1,57 @@
 /**
- * Generates the grocery demo PWA icon set as opaque PNGs, with no image dependency.
- * Portal favicons use the official Cirix artwork; see generate-favicon.mjs.
+ * Generates the home screen icons of the Cirix app: the official symbol in red
+ * on white, drawn from the vector in public/brand/favicon.svg. Businesses draw
+ * their own icons in /api/app/<slug>/icon; browser tabs use generate-favicon.mjs.
  *
- * The icons are still placeholders standing in for real Cirix Tech Platform artwork, but
- * they now carry the grocery brand green and a simple leaf mark instead of the
- * previous flat pink squares. Everything is drawn analytically, so re-running
- * this after a token change reproduces the whole set.
+ * Every icon is a full, opaque square: iPhone and Android round the corners
+ * themselves, and iPhone paints transparent pixels black.
  *
- * Run: node scripts/generate-icons.mjs
+ * After changing the artwork, raise APP_ICON_VERSION in lib/pwa/cirix-icons.ts.
+ * Run from the repository root: node scripts/generate-icons.mjs
  */
-import { deflateSync } from "node:zlib";
-import { writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import sharp from "sharp";
 
-// Brand colours, mirroring app/globals.css (brand-700 / brand-500 / stone-0).
-const GREEN_DARK = [0x20, 0x66, 0x3a];
-const GREEN = [0x2d, 0x82, 0x49];
-const CREAM = [0xfe, 0xfd, 0xfc];
+const RED = "#E5002B";
+const WHITE = "#FFFFFF";
 
-/** CRC-32, needed for every PNG chunk. */
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-function crc32(buf) {
-  let c = 0xffffffff;
-  for (const byte of buf) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-/** Wraps data in a PNG chunk (length + type + data + crc). */
-function chunk(type, data) {
-  const out = Buffer.alloc(8 + data.length + 4);
-  out.writeUInt32BE(data.length, 0);
-  out.write(type, 4, "ascii");
-  data.copy(out, 8);
-  out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
-  return out;
-}
-
-/** Encodes an RGB pixel buffer (size*size*3) as an 8-bit truecolour PNG. */
-function encodePng(size, rgb) {
-  const stride = size * 3;
-  // One filter byte (0 = None) per scanline.
-  const raw = Buffer.alloc(size * (stride + 1));
-  for (let y = 0; y < size; y += 1) {
-    raw[y * (stride + 1)] = 0;
-    rgb.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 2; // colour type: truecolour, no alpha (iOS needs opaque)
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw, { level: 9 })),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
+const source = readFileSync("public/brand/favicon.svg", "utf8");
+const symbolSvg = source.replace(/<rect[^>]*\/>/, "").replaceAll(WHITE, RED);
+if (symbolSvg.includes("<rect") || !symbolSvg.includes(RED)) throw new Error("Unexpected artwork in favicon.svg");
+const symbol = await sharp(Buffer.from(symbolSvg), { density: 300 }).png().trim().toBuffer();
+const { width, height } = await sharp(symbol).metadata();
 
 /**
- * Draws the mark: a green field with a soft radial lift and a cream leaf.
- * `safe` is the fraction of the canvas the mark may occupy — maskable icons
- * pass 0.6 so the glyph survives Android's circular crop.
+ * The symbol is a triangle pointing right. Centred by its box it looks pushed to
+ * the left, and centred by its three corners, to the right: the point halfway
+ * between both looks centred. `radius` reaches the farthest corner from there.
  */
-function drawIcon(size, safe) {
-  const buf = Buffer.alloc(size * size * 3);
-  const c = size / 2;
-  const leafR = (size * safe) / 2;
+const cornersCentreX = (width ** 2 - (height / 2) ** 2) / (2 * width);
+const centreX = (cornersCentreX + width / 2) / 2;
+const radius = Math.hypot(centreX, height / 2);
 
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const dx = (x - c) / c;
-      const dy = (y - c) / c;
-      // Background: brand green lifted toward the lighter tone at the top left.
-      const lift = Math.max(0, 1 - Math.hypot(dx + 0.35, dy + 0.45) / 1.5);
-      let px = GREEN_DARK.map((v, i) => Math.round(v + (GREEN[i] - v) * lift));
-
-      // Leaf: a lens (the overlap of two offset circles) rotated 45deg, which
-      // gives the pointed tips a plain ellipse lacks, cut by a midrib line.
-      const ux = (x - c) / leafR;
-      const uy = (y - c) / leafR;
-      const rx = (ux + uy) / Math.SQRT2;
-      const ry = (uy - ux) / Math.SQRT2;
-      const LENS_R = 1.0;
-      const LENS_OFFSET = 0.58;
-      const inLeaf =
-        Math.hypot(rx, ry + LENS_OFFSET) <= LENS_R &&
-        Math.hypot(rx, ry - LENS_OFFSET) <= LENS_R;
-      const onMidrib = Math.abs(ry) < 0.05 && Math.abs(rx) < 0.75;
-      if (inLeaf && !onMidrib) px = CREAM;
-
-      const o = (y * size + x) * 3;
-      buf[o] = px[0];
-      buf[o + 1] = px[1];
-      buf[o + 2] = px[2];
-    }
-  }
-  return encodePng(size, buf);
-}
-
-const targets = [
-  ["public/icon-192x192.png", 192, 0.62],
-  ["public/icon-512x512.png", 512, 0.62],
-  ["public/icon-maskable-192x192.png", 192, 0.42],
-  ["public/icon-maskable-512x512.png", 512, 0.42],
-];
-
-for (const [path, size, safe] of targets) {
-  writeFileSync(path, drawIcon(size, safe));
+/** `diameter` is the share of the icon that circle takes. */
+async function writeIcon(path, size, diameter) {
+  const scale = (size * diameter) / 2 / radius;
+  const input = await sharp(symbol).resize({ height: Math.round(height * scale) }).toBuffer();
+  await sharp({ create: { width: size, height: size, channels: 3, background: WHITE } })
+    .composite([{
+      input,
+      left: Math.round(size / 2 - centreX * scale),
+      top: Math.round((size - height * scale) / 2),
+    }])
+    .removeAlpha()
+    .png({ compressionLevel: 9 })
+    .toFile(path);
   console.log(`wrote ${path} (${size}x${size})`);
 }
+
+// iPhone. Next.js serves app/apple-icon.png by convention; the layout links the other.
+await writeIcon("app/apple-icon.png", 180, 0.88);
+await writeIcon("public/brand/apple-touch-icon.png", 180, 0.88);
+// Android and desktop.
+await writeIcon("public/icon-192x192.png", 192, 0.88);
+await writeIcon("public/icon-512x512.png", 512, 0.88);
+// Android may crop these to a circle 80% wide; the symbol stays inside it.
+await writeIcon("public/icon-maskable-192x192.png", 192, 0.8);
+await writeIcon("public/icon-maskable-512x512.png", 512, 0.8);

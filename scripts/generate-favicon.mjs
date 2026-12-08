@@ -3,13 +3,13 @@
  * Source artwork: https://cirix.online/img/ (the Cirix marketing site).
  * Run from the repository root: node scripts/generate-favicon.mjs
  */
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 
 // Next.js includes sharp. Its ICO decoder requires RGBA PNG entries.
 const images = await Promise.all([
   readFileSync("public/brand/favicon-32x32.png"),
-  readFileSync("app/apple-icon.png"),
+  readFileSync("app/icon.png"),
 ].map((png) => sharp(png).ensureAlpha().png().toBuffer()));
 const header = Buffer.alloc(6 + images.length * 16);
 header.writeUInt16LE(1, 2);
@@ -29,4 +29,3 @@ images.forEach((png, index) => {
   offset += png.length;
 });
 writeFileSync("app/favicon.ico", Buffer.concat([header, ...images]));
-copyFileSync("app/apple-icon.png", "app/icon.png");

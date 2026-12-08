@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { DEFAULT_LOCALE, pick } from "@/lib/i18n";
+import { cirixIconUrl } from "@/lib/pwa/cirix-icons";
 
 /**
  * Web App Manifest of the customer app. Branded storefronts expose their own
@@ -23,29 +24,30 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#f3f5f7",
+    // White like the icon, so the opening screen shows the symbol without a box.
+    background_color: "#ffffff",
     theme_color: "#f3f5f7",
     icons: [
       {
-        src: "/icon-192x192.png",
+        src: cirixIconUrl("/icon-192x192.png"),
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon-512x512.png",
+        src: cirixIconUrl("/icon-512x512.png"),
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon-maskable-192x192.png",
+        src: cirixIconUrl("/icon-maskable-192x192.png"),
         sizes: "192x192",
         type: "image/png",
         purpose: "maskable",
       },
       {
-        src: "/icon-maskable-512x512.png",
+        src: cirixIconUrl("/icon-maskable-512x512.png"),
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
