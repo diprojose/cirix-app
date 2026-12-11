@@ -1,6 +1,6 @@
 /**
  * Early capture of the browser's install offer, plus the pure rule that decides
- * whether an iPhone gets the Share button.
+ * where an iPhone's Share button is.
  *
  * Chrome fires `beforeinstallprompt` once per page load, often before React has
  * hydrated. A listener added in a component effect misses it and the install
@@ -31,16 +31,26 @@ export const INSTALL_CAPTURE_SCRIPT =
 const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)/i;
 
 /**
- * Whether the install button opens the iPhone's Share menu, where
- * "Add to Home Screen" lives: iOS never lets a page install itself. Not inside
- * the installed app, nor in in-app browsers (Instagram, Facebook), which cannot
- * add to the home screen. iPads ask for the desktop site, so they read as a Mac
- * with a touch screen.
+ * Where "Add to Home Screen" is reached on an iPhone, since iOS never lets a page
+ * install itself nor open the browser's own Share menu (the one a page opens
+ * only shares a link):
+ *  - `safari`: Share button in the middle of the bottom bar (iOS 18 and older).
+ *  - `safari-menu`: Share inside the ··· button, bottom right (Safari 26 and newer).
+ *  - `chrome`: Share button in the address bar, top right.
+ * Null inside the installed app, in-app browsers (Instagram, Facebook) and other
+ * browsers, which cannot add to the home screen, and off iOS. iPads ask for the
+ * desktop site, so they read as a Mac with a touch screen.
  */
-export function opensShareToInstall(
+export type IosInstallGuide = "safari" | "safari-menu" | "chrome";
+
+export function iosInstallGuideFor(
   userAgent: string,
-  { standalone, maxTouchPoints, canShare }: { standalone: boolean; maxTouchPoints: number; canShare: boolean },
-): boolean {
-  if (standalone || !canShare || IN_APP_BROWSER.test(userAgent)) return false;
-  return /iphone|ipad|ipod/i.test(userAgent) || (/macintosh/i.test(userAgent) && maxTouchPoints > 1);
+  { standalone, maxTouchPoints }: { standalone: boolean; maxTouchPoints: number },
+): IosInstallGuide | null {
+  const ios = /iphone|ipad|ipod/i.test(userAgent) || (/macintosh/i.test(userAgent) && maxTouchPoints > 1);
+  if (standalone || !ios || IN_APP_BROWSER.test(userAgent)) return null;
+  if (/CriOS/i.test(userAgent)) return "chrome";
+  if (/FxiOS|EdgiOS|OPiOS|YaBrowser|DuckDuckGo|GSA\//i.test(userAgent)) return null;
+  const safariVersion = Number(/Version\/(\d+)/.exec(userAgent)?.[1] ?? 0);
+  return safariVersion >= 26 ? "safari-menu" : "safari";
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   INSTALL_CAPTURE_SCRIPT,
   INSTALL_READY_EVENT,
-  opensShareToInstall,
+  iosInstallGuideFor,
 } from "@/components/pwa-install-capture";
 
 const ANDROID_CHROME =
@@ -16,28 +16,30 @@ const IPHONE_INSTAGRAM = `${IPHONE_SAFARI} Instagram 350.0.0`;
 const DESKTOP_CHROME =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
-describe("iPhone install button", () => {
-  const base = { standalone: false, maxTouchPoints: 5, canShare: true };
+describe("iPhone install guide", () => {
+  const base = { standalone: false, maxTouchPoints: 5 };
+  const SAFARI_26 = IPHONE_SAFARI.replace("Version/18.1", "Version/26.0");
   const IPHONE_CHROME = IPHONE_SAFARI.replace("Version/18.1", "CriOS/131.0");
   const IPAD = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
 
-  it("opens the Share menu on iPhone and iPad, in Safari or Chrome", () => {
-    expect(opensShareToInstall(IPHONE_SAFARI, base)).toBe(true);
-    expect(opensShareToInstall(IPHONE_CHROME, base)).toBe(true);
-    expect(opensShareToInstall(IPAD, base)).toBe(true);
+  it("points at the Share button where each browser keeps it", () => {
+    expect(iosInstallGuideFor(IPHONE_SAFARI, base)).toBe("safari");
+    expect(iosInstallGuideFor(SAFARI_26, base)).toBe("safari-menu");
+    expect(iosInstallGuideFor(IPHONE_CHROME, base)).toBe("chrome");
+    expect(iosInstallGuideFor(IPAD, base)).toBe("safari");
   });
 
-  it("is not offered inside the installed app, in-app browsers or without the Share menu", () => {
-    expect(opensShareToInstall(IPHONE_SAFARI, { ...base, standalone: true })).toBe(false);
-    expect(opensShareToInstall(IPHONE_INSTAGRAM, base)).toBe(false);
-    expect(opensShareToInstall(IPHONE_SAFARI, { ...base, canShare: false })).toBe(false);
+  it("is not offered inside the installed app or where home screen apps cannot be added", () => {
+    expect(iosInstallGuideFor(IPHONE_SAFARI, { ...base, standalone: true })).toBeNull();
+    expect(iosInstallGuideFor(IPHONE_INSTAGRAM, base)).toBeNull();
+    expect(iosInstallGuideFor(IPHONE_SAFARI.replace("Version/18.1", "FxiOS/133.0"), base)).toBeNull();
   });
 
   it("leaves Android and computers to the browser's own install offer", () => {
-    expect(opensShareToInstall(ANDROID_CHROME, base)).toBe(false);
-    expect(opensShareToInstall(ANDROID_WEBVIEW, base)).toBe(false);
-    expect(opensShareToInstall(DESKTOP_CHROME, base)).toBe(false);
-    expect(opensShareToInstall(IPAD, { ...base, maxTouchPoints: 0 })).toBe(false);
+    expect(iosInstallGuideFor(ANDROID_CHROME, base)).toBeNull();
+    expect(iosInstallGuideFor(ANDROID_WEBVIEW, base)).toBeNull();
+    expect(iosInstallGuideFor(DESKTOP_CHROME, base)).toBeNull();
+    expect(iosInstallGuideFor(IPAD, { ...base, maxTouchPoints: 0 })).toBeNull();
   });
 });
 
