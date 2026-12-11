@@ -25,4 +25,4 @@ Un cliente puede tener instaladas varias: la de Cirix y una por cada negocio.
 
 - **Un logo ancho con texto se ve pequeño** en un ícono cuadrado. Lo ideal es un logo cuadrado o un símbolo. Más adelante se puede agregar un campo «ícono de la app» aparte del logo de la tarjeta.
 - **Una app ya instalada no cambia sola de ícono.** Android actualiza el ícono de una app instalada cada cierto tiempo, y el iPhone no lo cambia: hay que quitarla y volver a agregarla.
-- **En iPhone no hay botón de instalar.** El aviso explica cómo usar Compartir → «Agregar a la pantalla de inicio».
+- **El botón «Instalar app» no muestra instrucciones.** En Android y computador abre la confirmación del navegador, el único paso que una página no puede saltarse; si el navegador no ofrece instalar (por ejemplo, porque ya está instalada), no aparece. En iPhone, donde ninguna página puede instalarse sola, abre el menú Compartir para tocar «Agregar a inicio». La X lo oculta hasta que se recarga la página.

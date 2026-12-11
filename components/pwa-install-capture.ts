@@ -1,6 +1,6 @@
 /**
- * Early capture of the browser's install offer, plus the pure rules that decide
- * which install instruction a device gets.
+ * Early capture of the browser's install offer, plus the pure rule that decides
+ * whether an iPhone gets the Share button.
  *
  * Chrome fires `beforeinstallprompt` once per page load, often before React has
  * hydrated. A listener added in a component effect misses it and the install
@@ -28,45 +28,19 @@ export const INSTALL_CAPTURE_SCRIPT =
   `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();` +
   `window.__cirixInstallPrompt=e;window.__cirixInstallPath=location.pathname;window.dispatchEvent(new Event("${INSTALL_READY_EVENT}"))});`;
 
-/** Closing the offer hides it for this long, then it may come back. */
-export const DISMISS_FOR_MS = 3 * 24 * 60 * 60 * 1000;
-
-/**
- * Whether a stored dismissal still hides the offer. Older versions stored "1"
- * forever; that value reads as a 1970 timestamp and has expired.
- */
-export function isDismissalActive(stored: string | null, now: number): boolean {
-  if (!stored) return false;
-  const at = Number(stored);
-  return Number.isFinite(at) && at <= now && now - at < DISMISS_FOR_MS;
-}
-
-export type InstallHint = "in-app" | "ios" | "android";
-
-/** Which iOS browser is showing the page: their Share buttons sit in different places. */
-export function iosBrowserFor(userAgent: string): "chrome" | "safari" | "other" {
-  if (/CriOS/i.test(userAgent)) return "chrome";
-  if (/FxiOS|EdgiOS|OPiOS|YaBrowser|DuckDuckGo/i.test(userAgent)) return "other";
-  return "safari";
-}
-
 const IN_APP_BROWSER = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)/i;
 
 /**
- * The instruction shown when the browser offered no install event:
- * in-app browsers (Instagram, Facebook, Android web views) cannot install at all,
- * iOS installs from the Share menu, and Android Chrome from its own menu.
- * Android waits a moment first, since the browser's own offer may still arrive.
+ * Whether the install button opens the iPhone's Share menu, where
+ * "Add to Home Screen" lives: iOS never lets a page install itself. Not inside
+ * the installed app, nor in in-app browsers (Instagram, Facebook), which cannot
+ * add to the home screen. iPads ask for the desktop site, so they read as a Mac
+ * with a touch screen.
  */
-export function installHintFor(
+export function opensShareToInstall(
   userAgent: string,
-  { standalone, waitedForAndroid }: { standalone: boolean; waitedForAndroid: boolean },
-): InstallHint | null {
-  if (standalone) return null;
-  const ios = /ipad|iphone|ipod/i.test(userAgent);
-  const android = /android/i.test(userAgent);
-  if (!ios && !android) return null;
-  if (IN_APP_BROWSER.test(userAgent)) return "in-app";
-  if (ios) return "ios";
-  return waitedForAndroid ? "android" : null;
+  { standalone, maxTouchPoints, canShare }: { standalone: boolean; maxTouchPoints: number; canShare: boolean },
+): boolean {
+  if (standalone || !canShare || IN_APP_BROWSER.test(userAgent)) return false;
+  return /iphone|ipad|ipod/i.test(userAgent) || (/macintosh/i.test(userAgent) && maxTouchPoints > 1);
 }
